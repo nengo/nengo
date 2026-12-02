@@ -209,6 +209,35 @@ def test_decoder_solver_extra(Solver, plt, rng, allclose):
     test_decoder_solver(Solver, plt, rng, allclose)
 
 
+def test_randomized_svd_rng(Simulator, seed, rng, allclose):
+    """Test that RandomizedSVD draws its randomness from the given ``rng``."""
+    pytest.importorskip("sklearn")
+
+    # few components, so that the solution clearly depends on the random projection
+    solver = lstsq.RandomizedSVD(n_components=5, n_oversamples=0)
+
+    # called directly with a RandomState
+    A, b = get_system(500, 150, 1, rng=rng)
+    sigma = 0.1 * A.max()
+    x0, _ = solver(A, b, sigma, rng=np.random.RandomState(seed))
+    x1, _ = solver(A, b, sigma, rng=np.random.RandomState(seed))
+    x2, _ = solver(A, b, sigma, rng=np.random.RandomState(seed + 1))
+    assert allclose(x0, x1)
+    assert not allclose(x0, x2)
+
+    # called by the builder: the same network seed gives the same decoders
+    def build_decoders():
+        with nengo.Network(seed=seed) as net:
+            ens = nengo.Ensemble(150, 1)
+            out = nengo.Node(size_in=1)
+            conn = nengo.Connection(ens, out, solver=LstsqL2(solver=solver))
+
+        with Simulator(net) as sim:
+            return sim.data[conn].weights
+
+    assert allclose(build_decoders(), build_decoders())
+
+
 @pytest.mark.parametrize("Solver", [Lstsq, LstsqL2, LstsqL2nz])
 def test_weight_solver(Solver, rng, allclose):
     dims = 2
