@@ -233,6 +233,40 @@ def test_filt(plt, rng, allclose):
     assert allclose(x, y, atol=1e-3, rtol=1e-2)
 
 
+def test_filt_1d(rng, allclose):
+    """Test that a 1-D signal is filtered like a single-column 2-D signal."""
+    dt = 1e-3
+    u = rng.normal(size=100)
+    synapse = Lowpass(0.01)
+
+    y = synapse.filt(u, dt=dt)
+    assert y.shape == u.shape
+    assert allclose(y, synapse.filt(u[:, None], dt=dt)[:, 0])
+
+    y = synapse.filtfilt(u, dt=dt)
+    assert y.shape == u.shape
+    assert allclose(y, synapse.filtfilt(u[:, None], dt=dt)[:, 0])
+
+
+def test_filt_copy(rng, allclose):
+    """Test that ``copy=False`` works in-place when possible, and copies otherwise."""
+    dt = 1e-3
+    u = rng.normal(size=100).astype(nengo.rc.float_dtype)
+    synapse = Lowpass(0.01)
+    y = synapse.filt(u, dt=dt)
+
+    # an array of the right dtype is filtered in-place
+    x = u.copy()
+    assert synapse.filt(x, dt=dt, copy=False) is x
+    assert allclose(x, y)
+
+    # other inputs (e.g. lists or integer arrays) cannot be filtered in-place
+    assert allclose(synapse.filt(list(u), dt=dt, copy=False), y)
+    ints = np.arange(5)
+    assert allclose(synapse.filt(ints, dt=dt, copy=False), synapse.filt(ints, dt=dt))
+    assert np.array_equal(ints, np.arange(5))
+
+
 def test_filtfilt(plt, rng, allclose):
     dt = 1e-3
     tend = 3.0

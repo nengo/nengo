@@ -96,8 +96,14 @@ class Synapse(Process):
         # This function is very similar to `Process.apply`, but allows for
         # a) filtering along any axis, and b) zero-phase filtering (filtfilt).
         dt = self.default_dt if dt is None else dt
-        filtered = np.array(x, copy=copy, dtype=rc.float_dtype)
+        if copy:
+            filtered = np.array(x, dtype=rc.float_dtype)
+        else:  # np.array(copy=False) raises with numpy>=2 if a copy is needed
+            filtered = np.asarray(x, dtype=rc.float_dtype)
         filt_view = np.rollaxis(filtered, axis=axis)  # rolled view on filtered
+        if filt_view.ndim == 1:
+            # each step outputs an array of shape (1,), so filter a (n, 1) view
+            filt_view = filt_view[:, None]
 
         shape_in = shape_out = as_shape(filt_view[0].shape, min_dim=1)
         state = self.make_state(shape_in, shape_out, dt, dtype=filtered.dtype, y0=y0)
