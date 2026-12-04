@@ -106,3 +106,25 @@ def test_pyargs(pytester):
     assert "passed" not in outcomes
     assert outcomes["skipped"] > 250
     assert outcomes["deselected"] > 700
+
+
+def test_report_collectionfinish(pytester):
+    """Test that the plugin loads and reports on collected Nengo tests."""
+
+    # Dir ends with 'nengo' so that `pytest_nengo.is_nengo_test` returns True
+    test_dir = pytester.mkpydir("notnengo")
+    test_file_path = pytester.makefile(
+        ".py",
+        test_file="""
+        def test_pass():
+            assert True
+        """,
+    )
+    test_file_path.rename(test_dir / test_file_path.name)
+
+    # Run in a subprocess so that the plugin is loaded through its entry point,
+    # which fails if a hook declares arguments unknown to the installed pytest
+    output = pytester.runpytest_subprocess(str(test_dir))
+
+    output.stdout.fnmatch_lines(["Nengo core tests collected"])
+    assert output.parseoutcomes() == {"passed": 1}

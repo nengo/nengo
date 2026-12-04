@@ -199,7 +199,7 @@ def pytest_collection_modifyitems(session, config, items):
         deselect_by_condition(lambda item: "spa/tests" in item.nodeid, items, config)
 
 
-def pytest_report_collectionfinish(config, startdir, items):
+def pytest_report_collectionfinish(config, items):
     if not any(is_nengo_test(item) for item in items):
         return
 
