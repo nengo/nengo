@@ -27,6 +27,7 @@ Release history
 - RandomizedSVD solver behaviour falls back to SVD in absence of scikit-learn installation
 - Resolve testing failure due to pkg_resources deprecation
 - Stop using numpy.core for numpy>=2 due to deprecation
+- Fixed ``Synapse.filt`` on 1-D signals with numpy>=2.4, and with ``copy=False`` with numpy>=2
 
 4.1.0 (May 29, 2025)
 ====================
