@@ -734,3 +734,16 @@ def test_lstsqdrop_zero_weights():
 
     with nengo.Simulator(model) as sim:
         assert isinstance(sim.data[conn].solver_info["info1s"], list)
+
+
+@pytest.mark.parametrize(
+    "Solver", [LstsqNoise, LstsqMultNoise, LstsqL2, LstsqL2nz, LstsqL1, LstsqDrop]
+)
+def test_all_zero_activities(Solver, rng):
+    if Solver is LstsqL1:
+        pytest.importorskip("sklearn")
+
+    A = np.zeros((50, 10))
+    Y = rng.uniform(-1, 1, size=(50, 1))
+    with pytest.raises(ValidationError, match="all zero"):
+        Solver()(A, Y, rng=rng)

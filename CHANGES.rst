@@ -27,6 +27,7 @@ Release history
 - RandomizedSVD solver behaviour falls back to SVD in absence of scikit-learn installation
 - Resolve testing failure due to pkg_resources deprecation
 - Stop using numpy.core for numpy>=2 due to deprecation
+- Regularized solvers raise a ``ValidationError`` instead of a ``LinAlgError`` when called directly on an all-zero activity matrix
 
 4.1.0 (May 29, 2025)
 ====================
