@@ -11,6 +11,7 @@ import time
 import numpy as np
 
 import nengo.utils.least_squares_solvers as lstsq
+from nengo.exceptions import ValidationError
 from nengo.params import BoolParam, FrozenObject, NdarrayParam, NumberParam, Parameter
 from nengo.utils.least_squares_solvers import (
     LeastSquaresSolverParam,
@@ -93,6 +94,16 @@ class SolverParam(Parameter):
         return super().coerce(instance, solver)
 
 
+def _check_nonzero_activities(A, solver):
+    # Regularization is scaled by the activities, so it is zero here
+    if np.count_nonzero(A) == 0:
+        raise ValidationError(
+            "'activities' matrix is all zero, so the regularization is zero",
+            attr="A",
+            obj=solver,
+        )
+
+
 class Lstsq(Solver):
     """
     Unregularized least-squares solver.
@@ -171,6 +182,7 @@ class LstsqNoise(Solver):
         self.solver = solver
 
     def __call__(self, A, Y, rng=np.random):
+        _check_nonzero_activities(A, self)
         tstart = time.time()
         sigma = self.noise * np.amax(np.abs(A))
         A = A + rng.normal(scale=sigma, size=A.shape)
@@ -184,6 +196,7 @@ class LstsqMultNoise(LstsqNoise):
     """Least-squares solver with multiplicative white noise."""
 
     def __call__(self, A, Y, rng=np.random):
+        _check_nonzero_activities(A, self)
         tstart = time.time()
         A = A + rng.normal(scale=self.noise, size=A.shape) * A
         X, info = self.solver(A, Y, 0, rng=rng)
@@ -228,6 +241,7 @@ class LstsqL2(Solver):
         self.solver = solver
 
     def __call__(self, A, Y, rng=np.random):
+        _check_nonzero_activities(A, self)
         tstart = time.time()
         sigma = self.reg * A.max()
         X, info = self.solver(A, Y, sigma, rng=rng)
@@ -240,6 +254,7 @@ class LstsqL2nz(LstsqL2):
     """Least-squares solver with L2 regularization on non-zero components."""
 
     def __call__(self, A, Y, rng=np.random):
+        _check_nonzero_activities(A, self)
         tstart = time.time()
         # Compute the equivalent noise standard deviation. This equals the
         # base amplitude (noise_amp times the overall max activation) times
@@ -304,6 +319,7 @@ class LstsqL1(Solver):
     def __call__(self, A, Y, rng=np.random):
         import sklearn.linear_model  # pylint: disable=import-outside-toplevel
 
+        _check_nonzero_activities(A, self)
         tstart = time.time()
         Y = np.array(Y)  # copy since 'fit' may modify Y
 
